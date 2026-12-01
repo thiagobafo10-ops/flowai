@@ -50,7 +50,7 @@ export function CartDetailView({ cart, timeZone, canAct }: { cart: CartDetail; t
           )}
         </CardContent>
       </Card>
-      <CartFollowups cart={cart} timeZone={timeZone} />
+      <CartFollowups cart={cart} timeZone={timeZone} canAct={canAct} />
       <Card>
         <CardHeader><CardTitle>Itens</CardTitle></CardHeader>
         <CardContent className="text-sm">

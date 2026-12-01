@@ -33,9 +33,8 @@ values (:'oa',:'c1',:'k1',:'ua','marked_sent','Modelo 1',gen_random_uuid()::text
        (:'oa',:'c1',:'k1',:'ua','opened_whatsapp','Modelo 2',gen_random_uuid()::text,'h2');
 
 select tests.authenticate_as(:'ua');
-select is(public.list_store_carts(:'oa','{}',1,10)->'rows'->0->'emailsSent','1'::jsonb,'emails sent counted');
-select is(public.list_store_carts(:'oa','{}',1,10)->'rows'->0->'emailsTotal','3'::jsonb,'all email steps counted');
-select is(public.list_store_carts(:'oa','{}',1,10)->'rows'->0->'whatsappSent','1'::jsonb,'only confirmed WhatsApp sends counted');
+select is(public.list_store_carts(:'oa','{}',1,10)->'rows'->0->'emails','[{"state":"sent","position":1},{"state":"scheduled","position":2},{"state":"cancelled","position":3}]'::jsonb,'email steps in order');
+select is(public.list_store_carts(:'oa','{}',1,10)->'rows'->0->'whatsappSent','[1]'::jsonb,'only confirmed WhatsApp sends counted');
 select tests.clear_authentication();
 
 select * from finish();

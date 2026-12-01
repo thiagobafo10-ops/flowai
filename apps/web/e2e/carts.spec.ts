@@ -43,43 +43,63 @@ async function grant(page: Page) {
   await expect(page.getByText("Autorização registrada.").first()).toBeVisible();
 }
 
-test("Carrinhos: envio manual pelo WhatsApp, histórico e repetição", async ({ page }) => {
+test("Carrinhos: WhatsApp em um clique, desfazer, lista e editar antes de enviar", async ({ page, context }) => {
+  // nunca sair para o WhatsApp de verdade
+  await context.route(/api\.whatsapp\.com/, (r) => r.fulfill({ contentType: "text/html", body: "ok" }));
   const { conn } = await setup(page);
   const id = cart(conn, "c-envio", "Maria");
   await gotoReady(page, `/carrinhos/${id}`);
-  await expect(page.getByText("Sem autorização de contato registrada.")).toBeVisible();
+  await expect(page.getByText("WhatsApp indisponível: Sem autorização de contato registrada")).toBeVisible();
   await grant(page);
 
-  await page.getByRole("button", { name: "Preparar mensagem" }).click();
-  const message = page.getByLabel("Mensagem", { exact: true });
-  await message.fill(`Oi Maria, seu carrinho segue aberto: https://${HOST}/r/c-envio`);
-  const wa = page.getByRole("link", { name: "Abrir WhatsApp" });
-  await expect(wa).toHaveAttribute("href", /^https:\/\/api\.whatsapp\.com\/send\?phone=/); // nunca clicar
-  await page.getByRole("button", { name: "Confirmar que enviei" }).click();
-  await expect(page.getByText("Envio registrado.").first()).toBeVisible();
-  await expect(page.getByText("WhatsApp aberto (não conta como envio)")).toBeVisible();
-  await expect(page.getByText("Envio confirmado pelo operador")).toBeVisible();
-  await expect(page.getByRole("listitem").filter({ hasText: "WhatsApp Modelo 1" })).toContainText("enviado em");
-  await expect(page.getByRole("listitem").filter({ hasText: "WhatsApp Modelo 2" })).toContainText("falta enviar");
+  const row = (n: 1 | 2) => page.getByRole("listitem").filter({ hasText: `WhatsApp Modelo ${n}` });
+  let popup = page.waitForEvent("popup");
+  await row(1).getByRole("button", { name: "Enviar" }).click();
+  let wa = await popup;
+  await wa.waitForURL(/^https:\/\/api\.whatsapp\.com\/send\?phone=5511987654321&text=/);
+  await wa.close();
+  await expect(page.getByText("Modelo 1 marcado como enviado.")).toBeVisible();
+  await expect(row(1)).toContainText("enviado em");
+  await expect(row(2)).toContainText("falta enviar");
 
-  // segundo envio pede confirmação de repetição
+  await row(1).getByRole("button", { name: "Não enviei" }).click();
+  await expect(row(1)).toContainText("falta enviar");
+  expect(Number(psql(`select count(*) from public.cart_contact_actions where cart_id='${id}' and action='marked_sent'`))).toBe(0);
+
+  // pela lista: um clique no próximo modelo
+  await gotoReady(page, "/carrinhos");
+  await expect(page.getByRole("list", { name: "Follow-ups" }).first()).toContainText("WA 1");
+  popup = page.waitForEvent("popup");
+  await page.getByRole("button", { name: "WhatsApp Modelo 1" }).first().click();
+  (await popup).close();
+  await expect(page.getByRole("button", { name: "WhatsApp Modelo 2" }).first()).toBeVisible();
+
+  // editar antes de enviar o Modelo 2
+  await gotoReady(page, `/carrinhos/${id}`);
+  await page.getByText("Editar mensagem e enviar").click();
+  await page.getByLabel("Modelo 2").check();
   await page.getByRole("button", { name: "Preparar mensagem" }).click();
-  await page.getByRole("button", { name: "Confirmar que enviei" }).click();
-  await expect(page.getByText("Já houve envio para este carrinho. Registrar outro envio?")).toBeVisible();
-  await page.getByRole("button", { name: "Registrar outro envio" }).click();
-  await expect(page.getByText("Envio confirmado pelo operador")).toHaveCount(2);
-  expect(Number(psql(`select count(*) from public.cart_contact_actions where cart_id='${id}' and action='marked_sent'`))).toBe(2);
+  await page.getByLabel("Mensagem", { exact: true }).fill(`Oi Maria, seu carrinho segue aberto: https://${HOST}/r/c-envio`);
+  popup = page.waitForEvent("popup");
+  await page.getByRole("link", { name: "Abrir WhatsApp" }).click();
+  (await popup).close();
+  await expect(page.getByText("Modelo 2 marcado como enviado.")).toBeVisible();
+  await expect(row(2)).toContainText("enviado em");
+  expect(psql(`select string_agg(note, ',' order by note) from public.cart_contact_actions where cart_id='${id}' and action='marked_sent'`)).toBe("Modelo 1,Modelo 2");
+
+  await gotoReady(page, "/carrinhos?elegivel=falta");
+  await expect(page.getByText("Nenhum carrinho encontrado")).toBeVisible();
 });
 
 test("Carrinhos: sem autorização bloqueia e registrar autorização libera", async ({ page }) => {
   const { conn } = await setup(page);
   const id = cart(conn, "c-semaut", "João");
   await gotoReady(page, `/carrinhos/${id}`);
-  await expect(page.getByText("Contato indisponível: Sem autorização de contato registrada")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Preparar mensagem" })).toBeDisabled();
+  await expect(page.getByText("WhatsApp indisponível: Sem autorização de contato registrada")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Enviar" })).toHaveCount(0);
   await grant(page);
   await expect(page.getByText("Nenhum. Elegível para contato pelo WhatsApp.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Preparar mensagem" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Enviar" })).toHaveCount(2);
 });
 
 test("Carrinhos: carrinho pago mostra Pagamento confirmado sem ações de WhatsApp", async ({ page }) => {
@@ -93,7 +113,7 @@ test("Carrinhos: carrinho pago mostra Pagamento confirmado sem ações de WhatsA
   };
   psql(`select public.ingest_yampi_event('${conn}', ${q(JSON.stringify(order))}::jsonb, 'h-o-pago')`);
   await gotoReady(page, `/carrinhos/${id}`);
-  await expect(page.getByText("Contato indisponível: Pagamento confirmado")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Preparar mensagem" })).toBeDisabled();
+  await expect(page.getByText("WhatsApp indisponível: Pagamento confirmado")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Enviar" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Abrir WhatsApp" })).toHaveCount(0);
 });

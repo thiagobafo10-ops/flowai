@@ -3,7 +3,8 @@ import type { CartRow } from "@/lib/carts/queries";
 import { COMMERCIAL_LABELS, STAGE_LABELS, label } from "@/lib/carts/labels";
 import { formatDateTime } from "@/lib/crm/format";
 import { money } from "./format";
-import { followupSummary } from "@/lib/carts/followups";
+import { FollowupChips } from "./followup-chips";
+import { SendWhatsappButton } from "./whatsapp-buttons";
 
 const NO_DATE = "Data original não informada";
 
@@ -20,7 +21,8 @@ function Badges({ r }: { r: CartRow }) {
   );
 }
 
-export function CartTable({ rows, timeZone }: { rows: CartRow[]; timeZone: string }) {
+export function CartTable({ rows, timeZone, canAct }: { rows: CartRow[]; timeZone: string; canAct: boolean }) {
+  const next = (r: CartRow) => canAct && r.nextTemplate ? <SendWhatsappButton cartId={r.id} template={r.nextTemplate} /> : null;
   const date = (r: CartRow) => (r.abandonedAt ? formatDateTime(r.abandonedAt, timeZone) : NO_DATE);
   const name = (r: CartRow) => r.customerName || "Sem nome";
   const stage = (r: CartRow) => `${label(STAGE_LABELS, r.recoveryStage)}${r.paused ? " (pausado)" : ""}`;
@@ -30,7 +32,7 @@ export function CartTable({ rows, timeZone }: { rows: CartRow[]; timeZone: strin
         <table className="w-full text-left text-sm">
           <thead className="bg-muted/50 text-xs text-muted-foreground">
             <tr>
-              {["Cliente", "Valor", "Itens", "Abandono", "Estado", "Estágio", "Follow-ups", "Situação"].map((h) => (
+              {["Cliente", "Valor", "Itens", "Abandono", "Estado", "Estágio", "Follow-ups", "Situação", "Próximo envio"].map((h) => (
                 <th key={h} scope="col" className="px-3 py-2 font-medium whitespace-nowrap">{h}</th>
               ))}
             </tr>
@@ -46,8 +48,9 @@ export function CartTable({ rows, timeZone }: { rows: CartRow[]; timeZone: strin
                 <td className="px-3 py-2 whitespace-nowrap">{date(r)}</td>
                 <td className="px-3 py-2">{label(COMMERCIAL_LABELS, r.commercialStatus)}</td>
                 <td className="px-3 py-2">{stage(r)}</td>
-                <td className="px-3 py-2 whitespace-nowrap">{followupSummary(r)}</td>
+                <td className="px-3 py-2"><FollowupChips row={r} /></td>
                 <td className="px-3 py-2"><Badges r={r} /></td>
+                <td className="px-3 py-2">{next(r)}</td>
               </tr>
             ))}
           </tbody>
@@ -60,8 +63,9 @@ export function CartTable({ rows, timeZone }: { rows: CartRow[]; timeZone: strin
             <p>{money(r.total)} · {r.itemsCount} {r.itemsCount === 1 ? "item" : "itens"}</p>
             <p className="text-muted-foreground">{date(r)}</p>
             <p>{label(COMMERCIAL_LABELS, r.commercialStatus)} · {stage(r)}</p>
-            <p className="text-muted-foreground">{followupSummary(r)}</p>
+            <FollowupChips row={r} />
             <Badges r={r} />
+            {next(r)}
           </li>
         ))}
       </ul>

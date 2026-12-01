@@ -6,7 +6,7 @@ export type CartRow = {
   id: string; customerName: string | null; phoneValid: boolean; total: number | null; itemsCount: number;
   abandonedAt: string | null; receivedAt: string; commercialStatus: string; recoveryStage: string;
   paused: boolean; unreconciledPayment: boolean; blockReason: string | null; lastContactAt: string | null;
-  emailsSent: number; emailsTotal: number; whatsappSent: number;
+  emails: { position: number; state: string }[]; whatsappSent: number[]; nextTemplate: 1 | 2 | null;
 };
 export type CartDetail = {
   id: string; externalId: string | null; total: number | null; shipping: number | null;

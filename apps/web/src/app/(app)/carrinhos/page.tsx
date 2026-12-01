@@ -59,7 +59,7 @@ async function CartsContent({ searchParams }: Props) {
         </div>
       ) : (
         <>
-          <CartTable rows={rows} timeZone={timeZone} />
+          <CartTable rows={rows} timeZone={timeZone} canAct={org.role !== "viewer"} />
           <nav aria-label="Paginação" className="flex items-center justify-between gap-2">
             {filters.page > 1 ? (
               <Link href={cartsHref(filters, { page: filters.page - 1 })} className={buttonVariants({ variant: "outline" })}>Anterior</Link>

@@ -49,6 +49,27 @@ export async function prepareWhatsapp(cartId: string, requestKey: string, templa
   return { ok: true, data: { phone: d.phone, message: d.message, url: whatsappUrl(d.phone, d.message) } };
 }
 
+/** Um clique: registra o envio do modelo e devolve o link do WhatsApp com a mensagem pronta. */
+export async function sendWhatsapp(cartId: string, requestKey: string, template: 1 | 2):
+  Promise<ActionResult<{ blocked: string } | { url: string; sentId: string }>> {
+  const c = await operator("agent"); if (!c) return { ok: false, error: FORBIDDEN };
+  if (!isId(cartId) || !isId(requestKey) || (template !== 1 && template !== 2)) return { ok: false, error: RELOAD };
+  const { data, error } = await c.db.rpc("send_cart_whatsapp", { p_org: c.orgId, p_cart: cartId, p_request_key: requestKey, p_template: template });
+  if (error) return { ok: false, error: dbError(error) };
+  const d = data as { blocked?: string; phone?: string; message?: string; sentId?: string };
+  if (d.blocked) return { ok: true, data: { blocked: d.blocked } };
+  if (!d.phone || typeof d.message !== "string" || !d.sentId) return { ok: false, error: FAILED };
+  return { ok: true, data: { url: whatsappUrl(d.phone, d.message), sentId: d.sentId } };
+}
+
+/** "Não enviei": remove o registro de envio. */
+export async function undoWhatsapp(sentId: string): Promise<ActionResult> {
+  const c = await operator("agent"); if (!c) return { ok: false, error: FORBIDDEN };
+  if (!isId(sentId)) return { ok: false, error: RELOAD };
+  const { error } = await c.db.rpc("undo_cart_whatsapp", { p_org: c.orgId, p_action: sentId });
+  return error ? { ok: false, error: dbError(error) } : { ok: true, data: undefined };
+}
+
 async function record(c: { db: Db; orgId: string }, cartId: string, action: string, requestKey: string, note: string | null, repeat: boolean) {
   return c.db.rpc("record_cart_action", { p_org: c.orgId, p_cart: cartId, p_action: action, p_request_key: requestKey, p_note: note as string, p_repeat: repeat }); // tipos gerados não marcam nulo, mas o RPC aceita
 }

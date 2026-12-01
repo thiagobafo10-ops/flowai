@@ -60,6 +60,8 @@ describe("toRpcFilters", () => {
   it("omite filtros vazios e envia elegível", () => {
     expect(toRpcFilters(parseCartFilters({}), now)).toEqual({});
     expect(toRpcFilters(parseCartFilters({ elegivel: "nao" }), now)).toEqual({ eligible: false });
+    expect(toRpcFilters(parseCartFilters({ elegivel: "falta" }), now)).toEqual({ eligible: "pending" });
+    expect(cartsHref(parseCartFilters({ elegivel: "falta" }))).toBe("/carrinhos?elegivel=falta");
   });
 });
 

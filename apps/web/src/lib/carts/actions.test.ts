@@ -11,7 +11,7 @@ vi.mock("@/lib/supabase/server", () => ({
     rpc: async (...args: unknown[]) => { state.rpcs.push(args); return state.result; },
   }),
 }));
-import { confirmSent, prepareWhatsapp, recordAction, saveRecoverySettings, savePermission, setBlocked } from "./actions";
+import { confirmSent, prepareWhatsapp, recordAction, saveRecoverySettings, savePermission, sendWhatsapp, setBlocked, undoWhatsapp } from "./actions";
 
 const CART = "10000000-0000-4000-8000-000000000001";
 const CONTACT = "10000000-0000-4000-8000-000000000002";
@@ -24,6 +24,30 @@ test("prepareWhatsapp blocked returns the reason and no url", async () => {
   const r = await prepareWhatsapp(CART, KEY, 2);
   expect(r).toEqual({ ok: true, data: { blocked: "Atendimento pausado" } });
   expect(state.rpcs).toEqual([["prepare_cart_whatsapp", { p_org: "org", p_cart: CART, p_request_key: KEY, p_template: 2 }]]);
+});
+
+test("sendWhatsapp records the model and returns the url and the send id", async () => {
+  state.result = { data: { phone: "+5511987654321", message: "Oi, Ana!", sentId: CONTACT }, error: null };
+  const r = await sendWhatsapp(CART, KEY, 2);
+  expect(state.rpcs).toEqual([["send_cart_whatsapp", { p_org: "org", p_cart: CART, p_request_key: KEY, p_template: 2 }]]);
+  if (!r.ok || "blocked" in r.data) throw new Error("expected sent");
+  expect(r.data.sentId).toBe(CONTACT);
+  expect(r.data.url.startsWith("https://api.whatsapp.com/send?phone=5511987654321&text=")).toBe(true);
+});
+
+test("sendWhatsapp passes the block reason and validates input", async () => {
+  state.result = { data: { blocked: "Pagamento confirmado" }, error: null };
+  expect(await sendWhatsapp(CART, KEY, 1)).toEqual({ ok: true, data: { blocked: "Pagamento confirmado" } });
+  expect((await sendWhatsapp(CART, KEY, 3 as 1)).ok).toBe(false);
+  state.role = "viewer";
+  expect(await sendWhatsapp(CART, KEY, 1)).toEqual(FORBIDDEN);
+  expect(state.rpcs).toHaveLength(1);
+});
+
+test("undoWhatsapp calls the database with the send id", async () => {
+  expect(await undoWhatsapp(CART)).toEqual({ ok: true, data: undefined });
+  expect(state.rpcs).toEqual([["undo_cart_whatsapp", { p_org: "org", p_action: CART }]]);
+  expect((await undoWhatsapp("x")).ok).toBe(false);
 });
 
 test("prepareWhatsapp eligible returns phone, message and a WhatsApp url", async () => {

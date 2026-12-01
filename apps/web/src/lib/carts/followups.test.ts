@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { cartFollowups, followupSummary } from "./followups";
+import { cartFollowups, followupChips } from "./followups";
 
 const email = (stepPosition: number, state: string, extra: Record<string, string | null> = {}) => ({
   id: `e${stepPosition}`, stepPosition, subject: "s", state, cancelReason: null, sendAt: `2026-11-0${stepPosition}T10:00:00Z`,
@@ -33,7 +33,15 @@ test("cancelled email keeps its reason", () => {
   expect(e).toMatchObject({ status: "cancelled", cancelReason: "converted" });
 });
 
-test("summary for the list", () => {
-  expect(followupSummary({ emailsSent: 1, emailsTotal: 3, whatsappSent: 0 })).toBe("E-mail 1/3 · WhatsApp 0/2");
-  expect(followupSummary({ emailsSent: 0, emailsTotal: 0, whatsappSent: 3 })).toBe("Sem e-mail · WhatsApp 2/2");
+test("WhatsApp sent keeps the send id for undo", () => {
+  const f = cartFollowups({ emails: [], actions: [sent("2026-11-07T10:00:00Z", "Modelo 1")] });
+  expect(f[0]).toMatchObject({ status: "sent", template: 1, sentId: "2026-11-07T10:00:00Z" });
+  expect(f[1]).toMatchObject({ status: "missing", template: 2, sentId: undefined });
+});
+
+test("chips for the list", () => {
+  expect(followupChips({ emails: [{ position: 1, state: "sent" }, { position: 2, state: "cancelled" }], whatsappSent: [2] })).toEqual([
+    { label: "E-mail 1", status: "sent" }, { label: "E-mail 2", status: "cancelled" },
+    { label: "WA 1", status: "missing" }, { label: "WA 2", status: "sent" },
+  ]);
 });

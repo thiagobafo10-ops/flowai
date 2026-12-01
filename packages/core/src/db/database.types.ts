@@ -2047,6 +2047,9 @@ isOneToOne: false
               "assigned_to": string,"created_at": string,"email": string,"id": string,"last_interaction_at": string,"lead_score": number,"name": string,"phone": string,"source": Database["public"]['Enums']["contact_source"],"status": Database["public"]['Enums']["contact_status"],"tag_ids": (string)[],"total_count": number
             }[]
                            },
+"send_cart_whatsapp":
+{ Args: { "p_cart": string,"p_org": string,"p_request_key": string,"p_template": number }; Returns: Json
+                           },
 "set_contact_blocked":
 { Args: { "p_blocked": boolean,"p_contact": string,"p_org": string,"p_reason": string }; Returns: undefined
                            },
@@ -2094,6 +2097,9 @@ isOneToOne: false
                            },
 "sweep_outreach_deliveries":
 { Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"undo_cart_whatsapp":
+{ Args: { "p_action": string,"p_org": string }; Returns: undefined
                            },
 "unsubscribe_email":
 { Args: { "p_token": string }; Returns: boolean

@@ -69,10 +69,11 @@ export function CartFiltersBar({ filters }: { filters: CartFilters }) {
         {Object.entries(STAGE_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
       </select>
       <select aria-label="Elegibilidade" className={sel}
-        value={filters.eligible === null ? "" : filters.eligible ? "sim" : "nao"}
-        onChange={(e) => go({ eligible: e.target.value === "" ? null : e.target.value === "sim" })}>
+        value={filters.eligible === null ? "" : filters.eligible === "pending" ? "falta" : filters.eligible ? "sim" : "nao"}
+        onChange={(e) => go({ eligible: e.target.value === "" ? null : e.target.value === "falta" ? "pending" : e.target.value === "sim" })}>
         <option value="">Elegíveis e bloqueados</option>
         <option value="sim">Elegíveis para WhatsApp</option>
+        <option value="falta">Falta WhatsApp</option>
         <option value="nao">Bloqueados</option>
       </select>
       {hasFilters && (

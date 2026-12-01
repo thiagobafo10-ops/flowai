@@ -11,7 +11,8 @@ export type CartFilters = {
   to: string;
   commercialStatus: keyof typeof COMMERCIAL_LABELS | null;
   recoveryStage: keyof typeof STAGE_LABELS | null;
-  eligible: boolean | null;
+  /** "pending" = elegível e ainda falta algum modelo de WhatsApp */
+  eligible: boolean | "pending" | null;
   page: number;
   pageSize: number;
   error: string | null;
@@ -51,7 +52,7 @@ export function parseCartFilters(sp: SearchParams): CartFilters {
     to,
     commercialStatus: pick(Object.keys(COMMERCIAL_LABELS) as (keyof typeof COMMERCIAL_LABELS)[], one(sp.comercial)),
     recoveryStage: pick(Object.keys(STAGE_LABELS) as (keyof typeof STAGE_LABELS)[], one(sp.estagio)),
-    eligible: elegivel === "sim" ? true : elegivel === "nao" ? false : null,
+    eligible: elegivel === "sim" ? true : elegivel === "nao" ? false : elegivel === "falta" ? "pending" : null,
     page: clamp(one(sp.pagina), 1, 100000),
     pageSize: clamp(one(sp.limite), CARTS_PAGE_SIZE, 100),
     error,
@@ -91,7 +92,7 @@ export function cartsHref(f: CartFilters, patch: Partial<CartFilters> = {}): str
   }
   if (x.commercialStatus) p.set("comercial", x.commercialStatus);
   if (x.recoveryStage) p.set("estagio", x.recoveryStage);
-  if (x.eligible !== null) p.set("elegivel", x.eligible ? "sim" : "nao");
+  if (x.eligible !== null) p.set("elegivel", x.eligible === "pending" ? "falta" : x.eligible ? "sim" : "nao");
   if (x.pageSize !== CARTS_PAGE_SIZE) p.set("limite", String(x.pageSize));
   if (x.page > 1) p.set("pagina", String(x.page));
   const qs = p.toString();
