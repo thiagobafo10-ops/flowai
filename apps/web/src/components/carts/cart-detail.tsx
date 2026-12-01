@@ -7,6 +7,7 @@ import { money } from "./format";
 import { CartHistory } from "./cart-history";
 import { CartActions } from "./cart-actions";
 import { WhatsappPanel } from "./whatsapp-panel";
+import { CartFollowups } from "./cart-followups";
 
 function Row({ k, v }: { k: string; v: ReactNode }) {
   return (
@@ -49,6 +50,7 @@ export function CartDetailView({ cart, timeZone, canAct }: { cart: CartDetail; t
           )}
         </CardContent>
       </Card>
+      <CartFollowups cart={cart} timeZone={timeZone} />
       <Card>
         <CardHeader><CardTitle>Itens</CardTitle></CardHeader>
         <CardContent className="text-sm">

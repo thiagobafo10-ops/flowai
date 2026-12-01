@@ -59,6 +59,8 @@ test("Carrinhos: envio manual pelo WhatsApp, histórico e repetição", async ({
   await expect(page.getByText("Envio registrado.").first()).toBeVisible();
   await expect(page.getByText("WhatsApp aberto (não conta como envio)")).toBeVisible();
   await expect(page.getByText("Envio confirmado pelo operador")).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: "WhatsApp Modelo 1" })).toContainText("enviado em");
+  await expect(page.getByRole("listitem").filter({ hasText: "WhatsApp Modelo 2" })).toContainText("falta enviar");
 
   // segundo envio pede confirmação de repetição
   await page.getByRole("button", { name: "Preparar mensagem" }).click();

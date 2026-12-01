@@ -36,18 +36,23 @@ test("prepareWhatsapp eligible returns phone, message and a WhatsApp url", async
 });
 
 test("confirmSent passes p_repeat and the request key", async () => {
-  expect(await confirmSent(CART, KEY, true)).toEqual({ ok: true, data: { repeatRequired: false } });
-  expect(state.rpcs).toEqual([["record_cart_action", { p_org: "org", p_cart: CART, p_action: "marked_sent", p_request_key: KEY, p_note: null, p_repeat: true }]]);
+  expect(await confirmSent(CART, KEY, true, 2)).toEqual({ ok: true, data: { repeatRequired: false } });
+  expect(state.rpcs).toEqual([["record_cart_action", { p_org: "org", p_cart: CART, p_action: "marked_sent", p_request_key: KEY, p_note: "Modelo 2", p_repeat: true }]]);
+});
+
+test("confirmSent rejects an unknown template without calling the database", async () => {
+  expect((await confirmSent(CART, KEY, false, 3 as 1)).ok).toBe(false);
+  expect(state.rpcs).toHaveLength(0);
 });
 
 test("confirmSent translates repeat_confirmation_required", async () => {
   state.result = { data: null, error: { code: "P0001", message: "repeat_confirmation_required" } };
-  expect(await confirmSent(CART, KEY, false)).toEqual({ ok: true, data: { repeatRequired: true } });
+  expect(await confirmSent(CART, KEY, false, 1)).toEqual({ ok: true, data: { repeatRequired: true } });
 });
 
 test("confirmSent shows the block reason from the server", async () => {
   state.result = { data: null, error: { code: "P0001", message: "Atendimento pausado" } };
-  expect(await confirmSent(CART, KEY, false)).toEqual({ ok: false, error: "Atendimento pausado" });
+  expect(await confirmSent(CART, KEY, false, 1)).toEqual({ ok: false, error: "Atendimento pausado" });
 });
 
 test("recordAction paused without note fails without calling the database", async () => {
@@ -104,7 +109,7 @@ test("saveRecoverySettings is admin only", async () => {
 test("viewer cannot act and the database is not called", async () => {
   state.role = "viewer";
   expect(await prepareWhatsapp(CART, KEY, 1)).toEqual(FORBIDDEN);
-  expect(await confirmSent(CART, KEY, false)).toEqual(FORBIDDEN);
+  expect(await confirmSent(CART, KEY, false, 1)).toEqual(FORBIDDEN);
   expect(await recordAction(CART, "closed", KEY)).toEqual(FORBIDDEN);
   expect(await savePermission(CONTACT, "granted", "Pediu", "2026-11-01T12:00:00.000Z")).toEqual(FORBIDDEN);
   expect(await setBlocked(CONTACT, false, "")).toEqual(FORBIDDEN);

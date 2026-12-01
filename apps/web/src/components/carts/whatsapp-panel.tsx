@@ -18,7 +18,7 @@ export function WhatsappPanel({ cartId, blockReason, suggested }: { cartId: stri
   const reason = blockReason;
 
   function sent(repeat: boolean) {
-    confirm.run(repeat ? "sent-repeat" : "sent", (key) => confirmSent(cartId, key, repeat), (d) => {
+    confirm.run(repeat ? "sent-repeat" : "sent", (key) => confirmSent(cartId, key, repeat, template), (d) => {
       if (d.repeatRequired) { setAskRepeat(true); return; }
       setAskRepeat(false);
       setDraft(null);

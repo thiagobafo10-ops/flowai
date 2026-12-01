@@ -53,10 +53,10 @@ async function record(c: { db: Db; orgId: string }, cartId: string, action: stri
   return c.db.rpc("record_cart_action", { p_org: c.orgId, p_cart: cartId, p_action: action, p_request_key: requestKey, p_note: note as string, p_repeat: repeat }); // tipos gerados não marcam nulo, mas o RPC aceita
 }
 
-export async function confirmSent(cartId: string, requestKey: string, repeat: boolean): Promise<ActionResult<{ repeatRequired: boolean }>> {
+export async function confirmSent(cartId: string, requestKey: string, repeat: boolean, template: 1 | 2): Promise<ActionResult<{ repeatRequired: boolean }>> {
   const c = await operator("agent"); if (!c) return { ok: false, error: FORBIDDEN };
-  if (!isId(cartId) || !isId(requestKey)) return { ok: false, error: RELOAD };
-  const { error } = await record(c, cartId, "marked_sent", requestKey, null, repeat === true);
+  if (!isId(cartId) || !isId(requestKey) || (template !== 1 && template !== 2)) return { ok: false, error: RELOAD };
+  const { error } = await record(c, cartId, "marked_sent", requestKey, `Modelo ${template}`, repeat === true);
   if (error?.message === "repeat_confirmation_required") return { ok: true, data: { repeatRequired: true } };
   if (error) return { ok: false, error: dbError(error, true) };
   return { ok: true, data: { repeatRequired: false } };
