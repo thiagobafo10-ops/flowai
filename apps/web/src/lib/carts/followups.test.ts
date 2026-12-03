@@ -47,16 +47,16 @@ test("chips for the list", () => {
 });
 
 describe("model2Timing", () => {
-  const sent = "2026-12-01T10:00:00Z";
+  const abandoned = "2026-12-01T10:00:00Z";
   const at = (iso: string) => Date.parse(iso);
-  it("is null without Modelo 1", () => expect(model2Timing(null, at("2026-12-03T10:00:00Z"))).toBeNull());
-  it("waits until 24 h after Modelo 1", () => {
-    expect(model2Timing(sent, at("2026-12-02T04:30:00Z"))).toEqual({ due: false, text: "libera em 6h" });
-    expect(model2Timing(sent, at("2026-12-02T09:59:00Z"))).toEqual({ due: false, text: "libera em 1h" });
+  it("is null without a date", () => expect(model2Timing(null, at("2026-12-03T10:00:00Z"))).toBeNull());
+  it("waits until 24 h after abandonment", () => {
+    expect(model2Timing(abandoned, at("2026-12-02T04:30:00Z"))).toEqual({ due: false, text: "libera em 6h" });
+    expect(model2Timing(abandoned, at("2026-12-02T09:59:00Z"))).toEqual({ due: false, text: "libera em 1h" });
   });
   it("is due from 24 h on", () => {
-    expect(model2Timing(sent, at("2026-12-02T10:00:00Z"))).toEqual({ due: true, text: "liberado agora" });
-    expect(model2Timing(sent, at("2026-12-02T15:20:00Z"))).toEqual({ due: true, text: "liberado há 5h" });
-    expect(model2Timing(sent, at("2026-12-04T10:00:00Z"))).toEqual({ due: true, text: "liberado há 2 dias" });
+    expect(model2Timing(abandoned, at("2026-12-02T10:00:00Z"))).toEqual({ due: true, text: "liberado agora" });
+    expect(model2Timing(abandoned, at("2026-12-02T15:20:00Z"))).toEqual({ due: true, text: "liberado há 5h" });
+    expect(model2Timing(abandoned, at("2026-12-04T10:00:00Z"))).toEqual({ due: true, text: "liberado há 2 dias" });
   });
 });

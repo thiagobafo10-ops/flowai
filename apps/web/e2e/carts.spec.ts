@@ -118,15 +118,17 @@ test("Carrinhos: carrinho pago mostra Pagamento confirmado sem ações de WhatsA
   await expect(page.getByRole("link", { name: "Abrir WhatsApp" })).toHaveCount(0);
 });
 
-test("Carrinhos: Modelo 2 fica vermelho 24 h depois do Modelo 1", async ({ page }) => {
+test("Carrinhos: Modelo 2 fica vermelho 24 h depois do abandono", async ({ page }) => {
   const { org, conn } = await setup(page);
   const late = cart(conn, "c-24h", "Lia");
   const early = cart(conn, "c-1h", "Rui");
   for (const id of [late, early]) { await gotoReady(page, `/carrinhos/${id}`); await grant(page); }
   const user = psql(`select recorded_by from public.contact_channel_permissions where organization_id='${org}' limit 1`);
+  // Modelo 1 enviado há 1 h nos dois; o que conta é o abandono (25 h x 1 h)
   for (const [id, hours] of [[late, 25], [early, 1]] as const) {
+    psql(`update public.store_carts set abandoned_at=now()-interval '${hours} hours' where id='${id}'`);
     psql(`insert into public.cart_contact_actions(organization_id,cart_id,contact_id,actor_id,action,note,request_key,request_hash,created_at)
-      select organization_id,id,contact_id,'${user}','marked_sent','Modelo 1','e2e-${id}','h',now()-interval '${hours} hours' from public.store_carts where id='${id}'`);
+      select organization_id,id,contact_id,'${user}','marked_sent','Modelo 1','e2e-${id}','h',now()-interval '1 hour' from public.store_carts where id='${id}'`);
   }
 
   await gotoReady(page, "/carrinhos");

@@ -63,9 +63,9 @@ export function UndoWhatsappButton({ sentId }: { sentId: string }) {
   );
 }
 
-/** Próximo envio: o Modelo 2 fica vermelho quando já passaram 24 h do Modelo 1. */
-export function NextWhatsappButton({ cartId, template, model1At, label }: { cartId: string; template: 1 | 2; model1At: string | null; label?: string }) {
-  const timing = template === 2 ? model2Timing(model1At) : null;
+/** Próximo envio: o Modelo 2 fica vermelho quando já passaram 24 h do abandono. */
+export function NextWhatsappButton({ cartId, template, abandonedAt, label }: { cartId: string; template: 1 | 2; abandonedAt: string | null; label?: string }) {
+  const timing = template === 2 ? model2Timing(abandonedAt) : null;
   return (
     <span className="inline-flex flex-col items-start gap-0.5">
       <SendWhatsappButton cartId={cartId} template={template} label={label} urgent={timing?.due} />

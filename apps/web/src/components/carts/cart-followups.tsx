@@ -20,7 +20,6 @@ function detail(f: Followup, tz: string) {
 
 export function CartFollowups({ cart, timeZone, canAct }: { cart: CartDetail; timeZone: string; canAct: boolean }) {
   const followups = cartFollowups(cart);
-  const model1At = followups.find((f) => f.template === 1 && f.status === "sent")?.at ?? null;
   return (
     <Card>
       <CardHeader><CardTitle>Follow-ups</CardTitle></CardHeader>
@@ -30,7 +29,7 @@ export function CartFollowups({ cart, timeZone, canAct }: { cart: CartDetail; ti
             <li key={f.key} className="flex flex-wrap items-center gap-2">
               <span aria-hidden className={f.status === "sent" ? "text-green-600" : "text-muted-foreground"}>{ICON[f.status]}</span>
               <span><span className="font-medium">{f.label}</span> <span className="text-muted-foreground">— {detail(f, timeZone)}</span></span>
-              {canAct && f.template && f.status === "missing" && !cart.blockReason && <NextWhatsappButton cartId={cart.id} template={f.template} model1At={model1At} label="Enviar" />}
+              {canAct && f.template && f.status === "missing" && !cart.blockReason && <NextWhatsappButton cartId={cart.id} template={f.template} abandonedAt={cart.abandonedAt ?? cart.receivedAt} label="Enviar" />}
               {canAct && f.sentId && <UndoWhatsappButton sentId={f.sentId} />}
             </li>
           ))}
