@@ -117,3 +117,27 @@ test("Carrinhos: carrinho pago mostra Pagamento confirmado sem ações de WhatsA
   await expect(page.getByRole("button", { name: "Enviar" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Abrir WhatsApp" })).toHaveCount(0);
 });
+
+test("Carrinhos: Modelo 2 fica vermelho 24 h depois do Modelo 1", async ({ page }) => {
+  const { org, conn } = await setup(page);
+  const late = cart(conn, "c-24h", "Lia");
+  const early = cart(conn, "c-1h", "Rui");
+  for (const id of [late, early]) { await gotoReady(page, `/carrinhos/${id}`); await grant(page); }
+  const user = psql(`select recorded_by from public.contact_channel_permissions where organization_id='${org}' limit 1`);
+  for (const [id, hours] of [[late, 25], [early, 1]] as const) {
+    psql(`insert into public.cart_contact_actions(organization_id,cart_id,contact_id,actor_id,action,note,request_key,request_hash,created_at)
+      select organization_id,id,contact_id,'${user}','marked_sent','Modelo 1','e2e-${id}','h',now()-interval '${hours} hours' from public.store_carts where id='${id}'`);
+  }
+
+  await gotoReady(page, "/carrinhos");
+  const lateRow = page.getByRole("row").filter({ hasText: "Lia" });
+  await expect(lateRow.getByRole("button", { name: "WhatsApp Modelo 2" })).toHaveAttribute("data-urgent", "true");
+  await expect(lateRow).toContainText("liberado há 1h");
+  const earlyRow = page.getByRole("row").filter({ hasText: "Rui" });
+  await expect(earlyRow.getByRole("button", { name: "WhatsApp Modelo 2" })).not.toHaveAttribute("data-urgent", "true");
+  await expect(earlyRow).toContainText("libera em 23h");
+
+  await gotoReady(page, `/carrinhos/${late}`);
+  const row2 = page.getByRole("listitem").filter({ hasText: "WhatsApp Modelo 2" });
+  await expect(row2.getByRole("button", { name: "Enviar" })).toHaveAttribute("data-urgent", "true");
+});

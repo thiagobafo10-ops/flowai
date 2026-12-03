@@ -7,6 +7,8 @@ export type CartRow = {
   abandonedAt: string | null; receivedAt: string; commercialStatus: string; recoveryStage: string;
   paused: boolean; unreconciledPayment: boolean; blockReason: string | null; lastContactAt: string | null;
   emails: { position: number; state: string }[]; whatsappSent: number[]; nextTemplate: 1 | 2 | null;
+  /** Envio do Modelo 1 (o Modelo 2 fica vermelho 24 h depois). */
+  whatsapp1At: string | null;
 };
 export type CartDetail = {
   id: string; externalId: string | null; total: number | null; shipping: number | null;

@@ -4,7 +4,7 @@ import { COMMERCIAL_LABELS, STAGE_LABELS, label } from "@/lib/carts/labels";
 import { formatDateTime } from "@/lib/crm/format";
 import { money } from "./format";
 import { FollowupChips } from "./followup-chips";
-import { SendWhatsappButton } from "./whatsapp-buttons";
+import { NextWhatsappButton } from "./whatsapp-buttons";
 
 const NO_DATE = "Data original não informada";
 
@@ -22,7 +22,7 @@ function Badges({ r }: { r: CartRow }) {
 }
 
 export function CartTable({ rows, timeZone, canAct }: { rows: CartRow[]; timeZone: string; canAct: boolean }) {
-  const next = (r: CartRow) => canAct && r.nextTemplate ? <SendWhatsappButton cartId={r.id} template={r.nextTemplate} /> : null;
+  const next = (r: CartRow) => canAct && r.nextTemplate ? <NextWhatsappButton cartId={r.id} template={r.nextTemplate} model1At={r.whatsapp1At} /> : null;
   const date = (r: CartRow) => (r.abandonedAt ? formatDateTime(r.abandonedAt, timeZone) : NO_DATE);
   const name = (r: CartRow) => r.customerName || "Sem nome";
   const stage = (r: CartRow) => `${label(STAGE_LABELS, r.recoveryStage)}${r.paused ? " (pausado)" : ""}`;

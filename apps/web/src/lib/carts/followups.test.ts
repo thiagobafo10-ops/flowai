@@ -1,5 +1,5 @@
-import { expect, test } from "vitest";
-import { cartFollowups, followupChips } from "./followups";
+import { describe, expect, it, test } from "vitest";
+import { cartFollowups, followupChips, model2Timing } from "./followups";
 
 const email = (stepPosition: number, state: string, extra: Record<string, string | null> = {}) => ({
   id: `e${stepPosition}`, stepPosition, subject: "s", state, cancelReason: null, sendAt: `2026-11-0${stepPosition}T10:00:00Z`,
@@ -44,4 +44,19 @@ test("chips for the list", () => {
     { label: "E-mail 1", status: "sent" }, { label: "E-mail 2", status: "cancelled" },
     { label: "WA 1", status: "missing" }, { label: "WA 2", status: "sent" },
   ]);
+});
+
+describe("model2Timing", () => {
+  const sent = "2026-12-01T10:00:00Z";
+  const at = (iso: string) => Date.parse(iso);
+  it("is null without Modelo 1", () => expect(model2Timing(null, at("2026-12-03T10:00:00Z"))).toBeNull());
+  it("waits until 24 h after Modelo 1", () => {
+    expect(model2Timing(sent, at("2026-12-02T04:30:00Z"))).toEqual({ due: false, text: "libera em 6h" });
+    expect(model2Timing(sent, at("2026-12-02T09:59:00Z"))).toEqual({ due: false, text: "libera em 1h" });
+  });
+  it("is due from 24 h on", () => {
+    expect(model2Timing(sent, at("2026-12-02T10:00:00Z"))).toEqual({ due: true, text: "liberado agora" });
+    expect(model2Timing(sent, at("2026-12-02T15:20:00Z"))).toEqual({ due: true, text: "liberado há 5h" });
+    expect(model2Timing(sent, at("2026-12-04T10:00:00Z"))).toEqual({ due: true, text: "liberado há 2 dias" });
+  });
 });

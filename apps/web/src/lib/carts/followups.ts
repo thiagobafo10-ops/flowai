@@ -38,3 +38,14 @@ export function followupChips(r: Pick<CartRow, "emails" | "whatsappSent">): Chip
     ...[1, 2].map((n) => ({ label: `WA ${n}`, status: (r.whatsappSent.includes(n) ? "sent" : "missing") as FollowupStatus })),
   ];
 }
+
+const HOUR = 3_600_000;
+/** Modelo 2 libera 24 h depois do envio do Modelo 1; `due` pinta o botão de vermelho. */
+export function model2Timing(model1At: string | null, now = Date.now()): { due: boolean; text: string } | null {
+  if (!model1At) return null;
+  const left = Date.parse(model1At) + 24 * HOUR - now;
+  if (left > 0) return { due: false, text: `libera em ${Math.ceil(left / HOUR)}h` };
+  const since = Math.floor(-left / HOUR);
+  if (since < 1) return { due: true, text: "liberado agora" };
+  return { due: true, text: since < 48 ? `liberado há ${since}h` : `liberado há ${Math.floor(since / 24)} dias` };
+}
