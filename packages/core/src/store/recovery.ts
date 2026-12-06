@@ -37,6 +37,10 @@ export function whatsappUrl(phoneE164: string, text: string): string {
   return `https://api.whatsapp.com/send?phone=${phoneE164.replace(/\D/g, "")}&text=${encodeURIComponent(text)}`;
 }
 
+/** Cópia em private.default_pix_whatsapp_template() (migração 20261206000001). */
+export const DEFAULT_PIX_WHATSAPP_TEMPLATE =
+  "Oi, {primeiro_nome}! Aqui é da {loja}. Vi que o Pix do seu pedido ({itens}) expirou antes do pagamento. Se ainda quiser, é só finalizar por aqui: {link}";
+
 export const DEFAULT_WHATSAPP_TEMPLATE =
   "Oi, {primeiro_nome}! Aqui é da {loja}. Vi que você deixou algumas peças no carrinho e quis te ajudar a finalizar. Se tiver qualquer dúvida, é só me responder por aqui. Seu carrinho continua guardado neste link: {link}";
 

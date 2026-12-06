@@ -1,4 +1,4 @@
-import { DEFAULT_WHATSAPP_TEMPLATE } from "@flowai/core";
+import { DEFAULT_PIX_WHATSAPP_TEMPLATE, DEFAULT_WHATSAPP_TEMPLATE } from "@flowai/core";
 import { createServerClient } from "@/lib/supabase/server";
 import { toRpcFilters, type CartFilters } from "./schemas";
 
@@ -41,13 +41,29 @@ export async function getCart(orgId: string, id: string): Promise<CartDetail | n
   return data as unknown as CartDetail;
 }
 
-export async function getRecoverySettings(orgId: string): Promise<{ template: string; template2: string; hosts: string[]; hasStore: boolean; checkoutConsent: boolean }> {
+export async function getRecoverySettings(orgId: string): Promise<{ template: string; template2: string; hosts: string[]; hasStore: boolean; checkoutConsent: boolean; pixTemplate: string; storeUrl: string }> {
   const db = await createServerClient();
   const [s, c] = await Promise.all([
-    db.from("cart_recovery_settings").select("whatsapp_template, whatsapp_template_2, checkout_whatsapp_consent").eq("organization_id", orgId).maybeSingle(),
+    db.from("cart_recovery_settings").select("whatsapp_template, whatsapp_template_2, checkout_whatsapp_consent, pix_template, store_url").eq("organization_id", orgId).maybeSingle(),
     db.from("store_connections").select("checkout_hosts").eq("organization_id", orgId).maybeSingle(),
   ]);
   if (s.error || c.error) throw new Error("Falha ao carregar configurações de carrinhos", { cause: s.error ?? c.error });
   const template = s.data?.whatsapp_template ?? DEFAULT_WHATSAPP_TEMPLATE;
-  return { template, template2: s.data?.whatsapp_template_2 ?? template, hosts: c.data?.checkout_hosts ?? [], hasStore: !!c.data, checkoutConsent: s.data?.checkout_whatsapp_consent ?? false };
+  return { template, template2: s.data?.whatsapp_template_2 ?? template, hosts: c.data?.checkout_hosts ?? [], hasStore: !!c.data, checkoutConsent: s.data?.checkout_whatsapp_consent ?? false,
+    pixTemplate: s.data?.pix_template ?? DEFAULT_PIX_WHATSAPP_TEMPLATE, storeUrl: s.data?.store_url ?? "" };
+}
+
+export const PIX_PAGE_SIZE = 25;
+export type PixOrderRow = {
+  id: string; number: string; createdAt: string; total: number;
+  items: { name: string; quantity: number }[]; contact: { id: string; name: string | null };
+  cartId: string | null; blockReason: string | null; sentAt: string | null; sentId: string | null;
+};
+
+/** Pedidos Pix não pagos dos últimos 30 dias (a Yampi cancela o Pix ~30 min depois de gerado). */
+export async function listPixOrders(orgId: string, page: number): Promise<{ total: number; rows: PixOrderRow[] }> {
+  const db = await createServerClient();
+  const { data, error } = await db.rpc("list_pix_unpaid_orders", { p_org: orgId, p_page: page, p_page_size: PIX_PAGE_SIZE });
+  if (error) throw new Error("Falha ao carregar pedidos Pix", { cause: error });
+  return data as unknown as { total: number; rows: PixOrderRow[] };
 }

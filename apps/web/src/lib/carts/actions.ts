@@ -12,6 +12,9 @@ const NOTE_RULES = "O texto deve ter de 3 a 240 caracteres, sem links nem dados 
 // Mesma regra de nota do record_cart_action.
 const NOTE_FORBIDDEN = /[a-z][a-z0-9+.-]*:\/\/|www\.|token|secret|password/i;
 const HOST = /^[a-z0-9.-]+\.[a-z]{2,}$/;
+// Mesma regra da coluna cart_recovery_settings.store_url.
+const STORE_URL = /^https:\/\/[^/@:?#\s]+\.[a-z]{2,}(\/\S*)?$/i;
+const STORE_URL_ERROR = "Endereço da loja inválido. Use https://...";
 const ACTIONS = ["reply_received", "paused", "resumed", "closed", "reopened", "emails_stopped", "note"] as const;
 export type CartAction = (typeof ACTIONS)[number];
 type Db = Awaited<ReturnType<typeof createServerClient>>;
@@ -70,6 +73,26 @@ export async function undoWhatsapp(sentId: string): Promise<ActionResult> {
   return error ? { ok: false, error: dbError(error) } : { ok: true, data: undefined };
 }
 
+/** Pix não pago: registra o envio para o pedido e devolve o link do WhatsApp com a mensagem pronta. */
+export async function sendPixWhatsapp(orderId: string, requestKey: string):
+  Promise<ActionResult<{ blocked: string } | { url: string; sentId: string }>> {
+  const c = await operator("agent"); if (!c) return { ok: false, error: FORBIDDEN };
+  if (!isId(orderId) || !isId(requestKey)) return { ok: false, error: RELOAD };
+  const { data, error } = await c.db.rpc("send_order_whatsapp", { p_org: c.orgId, p_order: orderId, p_request_key: requestKey });
+  if (error) return { ok: false, error: dbError(error) };
+  const d = data as { blocked?: string; phone?: string; message?: string; sentId?: string };
+  if (d.blocked) return { ok: true, data: { blocked: d.blocked } };
+  if (!d.phone || typeof d.message !== "string" || !d.sentId) return { ok: false, error: FAILED };
+  return { ok: true, data: { url: whatsappUrl(d.phone, d.message), sentId: d.sentId } };
+}
+
+export async function undoPixWhatsapp(sentId: string): Promise<ActionResult> {
+  const c = await operator("agent"); if (!c) return { ok: false, error: FORBIDDEN };
+  if (!isId(sentId)) return { ok: false, error: RELOAD };
+  const { error } = await c.db.rpc("undo_order_whatsapp", { p_org: c.orgId, p_send: sentId });
+  return error ? { ok: false, error: dbError(error) } : { ok: true, data: undefined };
+}
+
 async function record(c: { db: Db; orgId: string }, cartId: string, action: string, requestKey: string, note: string | null, repeat: boolean) {
   return c.db.rpc("record_cart_action", { p_org: c.orgId, p_cart: cartId, p_action: action, p_request_key: requestKey, p_note: note as string, p_repeat: repeat }); // tipos gerados não marcam nulo, mas o RPC aceita
 }
@@ -124,16 +147,22 @@ function normalizeHost(raw: string): string {
   return noScheme.split("/")[0].split("?")[0].split("#")[0].replace(/\.+$/, "");
 }
 
-export async function saveRecoverySettings(template: string, hosts: string, checkoutConsent: boolean, template2: string): Promise<ActionResult> {
+export async function saveRecoverySettings(template: string, hosts: string, checkoutConsent: boolean, template2: string, pixTemplate: string, storeUrl: string): Promise<ActionResult> {
   const c = await operator("admin"); if (!c) return { ok: false, error: FORBIDDEN };
   const tpl = (template ?? "").trim();
   if (tpl.length < 10 || tpl.length > 2000) return { ok: false, error: "O modelo deve ter de 10 a 2000 caracteres." };
   const tpl2 = (template2 ?? "").trim();
   if (tpl2 && (tpl2.length < 10 || tpl2.length > 2000)) return { ok: false, error: "O modelo 2 deve ter de 10 a 2000 caracteres." };
+  const pix = (pixTemplate ?? "").trim();
+  if (pix && (pix.length < 10 || pix.length > 2000)) return { ok: false, error: "O modelo Pix deve ter de 10 a 2000 caracteres." };
+  const store = (storeUrl ?? "").trim();
+  if (store && (store.length > 500 || !STORE_URL.test(store))) return { ok: false, error: STORE_URL_ERROR };
   const list = [...new Set((hosts ?? "").split(/\r?\n/).map(normalizeHost).filter(Boolean))];
   const bad = list.find((h) => !HOST.test(h));
   if (bad) return { ok: false, error: `Host inválido: ${bad}` };
-  const { error } = await c.db.rpc("save_cart_recovery_settings", { p_org: c.orgId, p_template: tpl, p_checkout_hosts: list, p_checkout_whatsapp_consent: checkoutConsent === true, p_template_2: (tpl2 || null) as string });
+  const { error } = await c.db.rpc("save_cart_recovery_settings", { p_org: c.orgId, p_template: tpl, p_checkout_hosts: list, p_checkout_whatsapp_consent: checkoutConsent === true, p_template_2: (tpl2 || null) as string,
+    p_pix_template: (pix || null) as string, p_store_url: store });
   if (error?.message === "store connection required") return { ok: false, error: "Conecte a loja Yampi antes de cadastrar hosts." };
+  if (error?.message === "invalid store url") return { ok: false, error: STORE_URL_ERROR };
   return error ? { ok: false, error: dbError(error) } : { ok: true, data: undefined };
 }

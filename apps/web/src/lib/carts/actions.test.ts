@@ -11,7 +11,7 @@ vi.mock("@/lib/supabase/server", () => ({
     rpc: async (...args: unknown[]) => { state.rpcs.push(args); return state.result; },
   }),
 }));
-import { confirmSent, prepareWhatsapp, recordAction, saveRecoverySettings, savePermission, sendWhatsapp, setBlocked, undoWhatsapp } from "./actions";
+import { confirmSent, prepareWhatsapp, recordAction, saveRecoverySettings, savePermission, sendPixWhatsapp, sendWhatsapp, setBlocked, undoPixWhatsapp, undoWhatsapp } from "./actions";
 
 const CART = "10000000-0000-4000-8000-000000000001";
 const CONTACT = "10000000-0000-4000-8000-000000000002";
@@ -115,18 +115,18 @@ test("setBlocked requires a reason to block", async () => {
 test("saveRecoverySettings normalizes hosts", async () => {
   state.role = "admin";
   const template = "Oi, {primeiro_nome}! {link}";
-  expect((await saveRecoverySettings(template, "HTTPS://Seguro.Loja.com/\n\nloja.com.br", true, " Olá {link} CUPOM20 ")).ok).toBe(true);
-  expect(state.rpcs[0]).toEqual(["save_cart_recovery_settings", { p_org: "org", p_template: template, p_checkout_hosts: ["seguro.loja.com", "loja.com.br"], p_checkout_whatsapp_consent: true, p_template_2: "Olá {link} CUPOM20" }]);
+  expect((await saveRecoverySettings(template, "HTTPS://Seguro.Loja.com/\n\nloja.com.br", true, " Olá {link} CUPOM20 ", "", "")).ok).toBe(true);
+  expect(state.rpcs[0]).toEqual(["save_cart_recovery_settings", { p_org: "org", p_template: template, p_checkout_hosts: ["seguro.loja.com", "loja.com.br"], p_checkout_whatsapp_consent: true, p_template_2: "Olá {link} CUPOM20", p_pix_template: null, p_store_url: "" }]);
 });
 
 test("saveRecoverySettings rejects an invalid host", async () => {
   state.role = "admin";
-  expect((await saveRecoverySettings("Oi, {primeiro_nome}! {link}", "não é host", false, "")).ok).toBe(false);
+  expect((await saveRecoverySettings("Oi, {primeiro_nome}! {link}", "não é host", false, "", "", "")).ok).toBe(false);
   expect(state.rpcs).toHaveLength(0);
 });
 
 test("saveRecoverySettings is admin only", async () => {
-  expect(await saveRecoverySettings("Oi, {primeiro_nome}! {link}", "", false, "")).toEqual(FORBIDDEN);
+  expect(await saveRecoverySettings("Oi, {primeiro_nome}! {link}", "", false, "", "", "")).toEqual(FORBIDDEN);
   expect(state.rpcs).toHaveLength(0);
 });
 
@@ -147,8 +147,44 @@ test("prepareWhatsapp rejects an unknown template", async () => {
 
 test("saveRecoverySettings rejects a short template 2 and sends null when empty", async () => {
   state.role = "admin";
-  expect((await saveRecoverySettings("Oi, {primeiro_nome}! {link}", "", false, "curto")).ok).toBe(false);
+  expect((await saveRecoverySettings("Oi, {primeiro_nome}! {link}", "", false, "curto", "", "")).ok).toBe(false);
   expect(state.rpcs).toHaveLength(0);
-  expect((await saveRecoverySettings("Oi, {primeiro_nome}! {link}", "", false, "  ")).ok).toBe(true);
+  expect((await saveRecoverySettings("Oi, {primeiro_nome}! {link}", "", false, "  ", "", "")).ok).toBe(true);
   expect(state.rpcs[0][1]).toMatchObject({ p_template_2: null });
+});
+
+const ORDER = "10000000-0000-4000-8000-000000000004";
+
+test("sendPixWhatsapp records the send and returns the url and the send id", async () => {
+  state.result = { data: { phone: "+5511987654321", message: "Oi, Ana!", sentId: CONTACT }, error: null };
+  const r = await sendPixWhatsapp(ORDER, KEY);
+  expect(state.rpcs).toEqual([["send_order_whatsapp", { p_org: "org", p_order: ORDER, p_request_key: KEY }]]);
+  if (!r.ok || "blocked" in r.data) throw new Error("expected sent");
+  expect(r.data.sentId).toBe(CONTACT);
+  expect(r.data.url.startsWith("https://api.whatsapp.com/send?phone=5511987654321&text=")).toBe(true);
+});
+
+test("sendPixWhatsapp passes the block reason, validates ids and is agent only", async () => {
+  state.result = { data: { blocked: "Já comprou depois" }, error: null };
+  expect(await sendPixWhatsapp(ORDER, KEY)).toEqual({ ok: true, data: { blocked: "Já comprou depois" } });
+  expect((await sendPixWhatsapp("x", KEY)).ok).toBe(false);
+  state.role = "viewer";
+  expect(await sendPixWhatsapp(ORDER, KEY)).toEqual(FORBIDDEN);
+  expect(state.rpcs).toHaveLength(1);
+});
+
+test("undoPixWhatsapp calls the database with the send id", async () => {
+  expect(await undoPixWhatsapp(ORDER)).toEqual({ ok: true, data: undefined });
+  expect(state.rpcs).toEqual([["undo_order_whatsapp", { p_org: "org", p_send: ORDER }]]);
+  expect((await undoPixWhatsapp("x")).ok).toBe(false);
+});
+
+test("saveRecoverySettings validates the Pix template and the store url", async () => {
+  state.role = "admin";
+  const t = "Oi, {primeiro_nome}! {link}";
+  expect(await saveRecoverySettings(t, "", false, "", "curto", "")).toEqual({ ok: false, error: "O modelo Pix deve ter de 10 a 2000 caracteres." });
+  expect(await saveRecoverySettings(t, "", false, "", "", "http://x.com")).toEqual({ ok: false, error: "Endereço da loja inválido. Use https://..." });
+  expect(state.rpcs).toHaveLength(0);
+  expect((await saveRecoverySettings(t, "", false, "", " Pix {itens}: {link} ", " https://loja.test ")).ok).toBe(true);
+  expect(state.rpcs[0][1]).toMatchObject({ p_pix_template: "Pix {itens}: {link}", p_store_url: "https://loja.test" });
 });

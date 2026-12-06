@@ -387,14 +387,14 @@ isOneToOne: false
                   ]
                 },"cart_recovery_settings": {
                   Row: {
-                    "checkout_whatsapp_consent": boolean,"organization_id": string,"updated_at": string,"updated_by": string | null,"whatsapp_template": string,"whatsapp_template_2": string | null
+                    "checkout_whatsapp_consent": boolean,"organization_id": string,"pix_template": string | null,"store_url": string | null,"updated_at": string,"updated_by": string | null,"whatsapp_template": string,"whatsapp_template_2": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "checkout_whatsapp_consent"?: boolean,"organization_id": string,"updated_at"?: string,"updated_by"?: string | null,"whatsapp_template": string,"whatsapp_template_2"?: string | null
+                    "checkout_whatsapp_consent"?: boolean,"organization_id": string,"pix_template"?: string | null,"store_url"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"whatsapp_template": string,"whatsapp_template_2"?: string | null
                   }
                   Update: {
-                    "checkout_whatsapp_consent"?: boolean,"organization_id"?: string,"updated_at"?: string,"updated_by"?: string | null,"whatsapp_template"?: string,"whatsapp_template_2"?: string | null
+                    "checkout_whatsapp_consent"?: boolean,"organization_id"?: string,"pix_template"?: string | null,"store_url"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"whatsapp_template"?: string,"whatsapp_template_2"?: string | null
                   }
                   Relationships: [
                     {
@@ -1223,6 +1223,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"order_whatsapp_sends": {
+                  Row: {
+                    "actor_id": string,"contact_id": string,"created_at": string,"id": string,"order_id": string,"organization_id": string,"request_key": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_id": string,"contact_id": string,"created_at"?: string,"id"?: string,"order_id": string,"organization_id": string,"request_key": string
+                  }
+                  Update: {
+                    "actor_id"?: string,"contact_id"?: string,"created_at"?: string,"id"?: string,"order_id"?: string,"organization_id"?: string,"request_key"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "order_whatsapp_sends_organization_id_contact_id_fkey"
+      columns: ["organization_id","contact_id"]
+isOneToOne: false
+      referencedRelation: "contacts"
+      referencedColumns: ["organization_id","id"]
+    },{
+      foreignKeyName: "order_whatsapp_sends_organization_id_order_id_fkey"
+      columns: ["organization_id","order_id"]
+isOneToOne: false
+      referencedRelation: "store_orders"
+      referencedColumns: ["organization_id","id"]
+    }
+                  ]
                 },"organizations": {
                   Row: {
                     "company_info": NonNullable<Json>,"created_at": string,"id": string,"name": string,"slug": string,"timezone": string,"updated_at": string
@@ -1855,6 +1881,9 @@ isOneToOne: false
               "assigned_to": string,"assignee_name": string,"channel_id": string,"channel_type": Database["public"]['Enums']["channel_type"],"contact_email": string,"contact_id": string,"contact_name": string,"contact_phone": string,"handled_by": Database["public"]['Enums']["handler_type"],"id": string,"last_inbound_at": string,"last_message_at": string,"last_read_at": string,"preview": string,"preview_from_team": boolean,"status": Database["public"]['Enums']["conversation_status"]
             }[]
                            },
+"list_pix_unpaid_orders":
+{ Args: { "p_org": string,"p_page": number,"p_page_size": number }; Returns: Json
+                           },
 "list_store_carts":
 { Args: { "p_filters": Json,"p_org": string,"p_page": number,"p_page_size": number }; Returns: Json
                            },
@@ -2001,7 +2030,7 @@ isOneToOne: false
 { Args: { "p_audience": Json,"p_id": string,"p_message": Json,"p_name": string,"p_org": string }; Returns: string
                            },
 "save_cart_recovery_settings":
-{ Args: { "p_checkout_hosts": (string)[],"p_checkout_whatsapp_consent"?: boolean,"p_org": string,"p_template": string,"p_template_2"?: string }; Returns: undefined
+{ Args: { "p_checkout_hosts": (string)[],"p_checkout_whatsapp_consent"?: boolean,"p_org": string,"p_pix_template"?: string,"p_store_url"?: string,"p_template": string,"p_template_2"?: string }; Returns: undefined
                            },
 "save_contact":
 { Args: { "p_contact_id": string,"p_custom_fields": Json,"p_data": Json,"p_org": string,"p_tag_ids": (string)[] }; Returns: string
@@ -2049,6 +2078,9 @@ isOneToOne: false
                            },
 "send_cart_whatsapp":
 { Args: { "p_cart": string,"p_org": string,"p_request_key": string,"p_template": number }; Returns: Json
+                           },
+"send_order_whatsapp":
+{ Args: { "p_order": string,"p_org": string,"p_request_key": string }; Returns: Json
                            },
 "set_contact_blocked":
 { Args: { "p_blocked": boolean,"p_contact": string,"p_org": string,"p_reason": string }; Returns: undefined
@@ -2100,6 +2132,9 @@ isOneToOne: false
                            },
 "undo_cart_whatsapp":
 { Args: { "p_action": string,"p_org": string }; Returns: undefined
+                           },
+"undo_order_whatsapp":
+{ Args: { "p_org": string,"p_send": string }; Returns: undefined
                            },
 "unsubscribe_email":
 { Args: { "p_token": string }; Returns: boolean
