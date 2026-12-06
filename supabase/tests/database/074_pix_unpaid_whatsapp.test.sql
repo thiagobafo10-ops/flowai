@@ -86,15 +86,19 @@ select is(pg_temp.reason(:'p6'),'Cliente bloqueado para contato','blocked contac
 select is(pg_temp.reason(:'p7'),'WhatsApp bloqueado pelo cliente','revoked permission');
 select is(pg_temp.reason(:'p5'),'Sem autorização de contato registrada','no permission');
 select is(pg_temp.reason(:'p8'),'Telefone ausente ou inválido','invalid phone');
+select pg_temp.ord(:'conn','p9','m@ex.com','+5511987654332','pix','waiting_payment',false,null,'10 minutes') as p9 \gset
+select pg_temp.grant_wa(:'p9',:'ua');
+select is(pg_temp.reason(:'p9'),'Pix ainda dentro do prazo','fresh waiting pix blocks');
+select is(pg_temp.reason(:'p2'),null,'old waiting pix is eligible');
 
 -- ---------------------------------------------------------------- lista
 select tests.authenticate_as(:'ua');
 select public.list_pix_unpaid_orders(:'oa',1,50) as l \gset
 select set_eq(format('select (r->>''id'')::uuid from jsonb_array_elements(%L::jsonb->''rows'') r',:'l'),
-  format('select unnest(array[%L,%L,%L,%L,%L,%L,%L,%L,%L]::uuid[])',:'p1',:'p1b',:'p2',:'p3',:'p4',:'p5',:'p6',:'p7',:'p8'),
+  format('select unnest(array[%L,%L,%L,%L,%L,%L,%L,%L,%L,%L]::uuid[])',:'p1',:'p1b',:'p2',:'p3',:'p4',:'p5',:'p6',:'p7',:'p8',:'p9'),
   'lists only unpaid pix of last 30 days');
-select is(((:'l'::jsonb)->>'total')::int,9,'total counts rows');
-select is((select r->>'id' from jsonb_array_elements((:'l'::jsonb)->'rows') r limit 1),:'p1b','newest first');
+select is(((:'l'::jsonb)->>'total')::int,10,'total counts rows');
+select is((select r->>'id' from jsonb_array_elements((:'l'::jsonb)->'rows') r limit 1),:'p9','newest first');
 select is(pg_temp.row_of(:'l',:'p2')->>'cartId',(select id::text from public.store_carts where external_id='k2'),'cart id when linked');
 select is(pg_temp.row_of(:'l',:'p1')->>'cartId',null,'no cart id');
 select is(pg_temp.row_of(:'l',:'p4')->>'blockReason','Já comprou depois','block reason in list');

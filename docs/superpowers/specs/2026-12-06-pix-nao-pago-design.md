@@ -38,6 +38,7 @@ Na tela Carrinhos, uma aba **Pix não pago** lista os pedidos em Pix que não fo
 
 **`private.order_whatsapp_block_reason(p_order)`** devolve nulo quando a cliente pode receber. O primeiro motivo que casar vence:
 1. `Pagamento confirmado`: o pedido foi pago.
+1. `Pix ainda dentro do prazo`: pedido `waiting_payment` com menos de 30 minutos (acrescentado na revisão final).
 2. `Já comprou depois`: existe outro pedido pago do mesmo contato criado depois deste.
 3. `Cliente bloqueado para contato`.
 4. `WhatsApp bloqueado pelo cliente`: a última permissão é `revoked`.

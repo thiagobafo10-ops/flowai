@@ -62,6 +62,8 @@ begin
     where contact_id=o.contact_id and channel='whatsapp' order by created_at desc, id desc limit 1;
   return case
     when o.paid_at is not null then 'Pagamento confirmado'
+    -- a Yampi cancela o Pix ~30 min depois; antes disso ele ainda pode ser pago
+    when o.status_alias='waiting_payment' and o.created_at > now()-interval '30 minutes' then 'Pix ainda dentro do prazo'
     when exists(select 1 from public.store_orders x where x.organization_id=o.organization_id and x.contact_id=o.contact_id
       and x.id<>o.id and x.paid_at is not null and x.created_at>o.created_at) then 'Já comprou depois'
     when v_blocked is not null then 'Cliente bloqueado para contato'
