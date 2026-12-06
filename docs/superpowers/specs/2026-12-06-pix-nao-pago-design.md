@@ -14,7 +14,7 @@ Na tela Carrinhos, uma aba **Pix não pago** lista os pedidos em Pix que não fo
 
 - Canal: WhatsApp em um clique (abre o WhatsApp com a mensagem pronta e marca como enviado, com "Não enviei" para desfazer).
 - Lugar: uma aba dentro de Carrinhos.
-- Link: o link de recuperação do carrinho quando houver; se não houver, o endereço da loja.
+- Link: sempre o endereço da loja (2026-12-07: o link do carrinho abria vazio depois do cancelamento).
 
 ## Banco (uma migração)
 

@@ -74,7 +74,7 @@ export function RecoverySettings({ template: initialTemplate, template2: initial
         <div className="space-y-1">
           <Label htmlFor="store-url">Endereço da loja</Label>
           <Input id="store-url" type="url" maxLength={500} placeholder="https://sualoja.com.br" value={storeUrl} onChange={(e) => setStoreUrl(e.target.value)} disabled={pending} />
-          <p className="text-xs text-muted-foreground">Usado no Pix quando o pedido não tem carrinho.</p>
+          <p className="text-xs text-muted-foreground">Link enviado na mensagem do Pix não pago.</p>
         </div>
       </section>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}

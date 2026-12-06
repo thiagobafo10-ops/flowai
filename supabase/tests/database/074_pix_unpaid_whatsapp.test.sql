@@ -73,9 +73,10 @@ update public.contacts set contact_blocked_at=now(), contact_blocked_reason='ped
 -- ---------------------------------------------------------------- link
 select is(private.order_pix_link(:'p1'),null,'no cart and no store url gives no link');
 select is(pg_temp.reason(:'p1'),'Sem link para enviar','no link blocks');
-select is(private.order_pix_link(:'p2'),'https://seguro.loja.test/r/k2','linked cart uses recovery url');
+select is(private.order_pix_link(:'p2'),null,'linked cart without store url gives no link');
 update public.cart_recovery_settings set store_url='https://loja.test' where organization_id=:'oa';
 select is(private.order_pix_link(:'p1'),'https://loja.test','no cart uses store url');
+select is(private.order_pix_link(:'p2'),'https://loja.test','linked cart also uses store url');
 select is(private.order_pix_link(:'p3'),'https://loja.test','disallowed cart link falls back to store url');
 
 -- ---------------------------------------------------------------- bloqueios
@@ -110,7 +111,7 @@ select is((public.list_pix_unpaid_orders(:'oa',1,2)->'rows'),
 -- ---------------------------------------------------------------- enviar / desfazer
 select public.send_order_whatsapp(:'oa',:'p1','k74-1') as s \gset
 select is((:'s'::jsonb)->>'phone','+5511987654321','send returns phone');
-select ok((:'s'::jsonb)->>'message' like 'Oi, Ana! Aqui é da Org74.%(1x Terço Prata)%: https://loja.test','send uses default pix template with link');
+select ok((:'s'::jsonb)->>'message' like 'Oi, Ana! Aqui é da Org74.%(1x Terço Prata)%CUPOM10%: https://loja.test','send uses default pix template with coupon and link');
 select is(public.send_order_whatsapp(:'oa',:'p1','k74-1')->>'sentId',(:'s'::jsonb)->>'sentId','same key returns same send');
 select is((select count(*)::int from public.order_whatsapp_sends where order_id=:'p1'),1,'same key no duplicate');
 select public.list_pix_unpaid_orders(:'oa',1,50) as l2 \gset
@@ -137,7 +138,7 @@ select throws_ok(format('select public.save_cart_recovery_settings(%L,%L,array['
 select public.save_cart_recovery_settings(:'oa','Oi {primeiro_nome}, volte: {link}',array['seguro.loja.test'],null,null,'Pix {itens}: {link} ok',null);
 select is((select store_url from public.cart_recovery_settings where organization_id=:'oa'),'https://loja.test','null keeps store url');
 select is((select pix_template from public.cart_recovery_settings where organization_id=:'oa'),'Pix {itens}: {link} ok','pix template saved');
-select ok(public.send_order_whatsapp(:'oa',:'p2','k74-2')->>'message' like 'Pix 1x Terço Prata: https://seguro.loja.test/r/k2 ok','custom pix template used');
+select ok(public.send_order_whatsapp(:'oa',:'p2','k74-2')->>'message' like 'Pix 1x Terço Prata: https://loja.test ok','custom pix template used');
 select public.save_cart_recovery_settings(:'oa','Oi {primeiro_nome}, volte: {link}',array['seguro.loja.test'],null,null,null,'');
 select is((select store_url from public.cart_recovery_settings where organization_id=:'oa'),null,'empty clears store url');
 select is((select pix_template from public.cart_recovery_settings where organization_id=:'oa'),'Pix {itens}: {link} ok','null keeps pix template');
@@ -148,7 +149,7 @@ select ok(not has_function_privilege('anon','public.list_pix_unpaid_orders(uuid,
 select ok(not has_function_privilege('anon','public.undo_order_whatsapp(uuid,uuid)','execute'),'anon cannot undo');
 select ok(not has_function_privilege('authenticated','private.order_whatsapp_block_reason(uuid)','execute'),'private reason hidden');
 select is(private.default_pix_whatsapp_template(),
-  'Oi, {primeiro_nome}! Aqui é da {loja}. Vi que o Pix do seu pedido ({itens}) expirou antes do pagamento. Se ainda quiser, é só finalizar por aqui: {link}',
+  'Oi, {primeiro_nome}! Aqui é da {loja}. Vi que o Pix do seu pedido ({itens}) expirou antes do pagamento. Se ainda quiser, use o cupom CUPOM10 para ganhar 10% de desconto e finalize por aqui: {link}',
   'default pix template');
 
 select * from finish();

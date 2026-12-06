@@ -68,12 +68,13 @@ test("Pix não pago: WhatsApp com link da loja, desfazer e já comprou depois", 
   await row("Bia").getByRole("button", { name: "Não enviei" }).click();
   await expect(row("Bia").getByRole("button", { name: "WhatsApp Pix" })).toBeVisible();
 
-  // Caio: com carrinho, vai o link de recuperação
+  // Caio: mesmo com carrinho, vai o endereço da loja (o link do carrinho abre vazio depois do cancelamento)
   popup = page.waitForEvent("popup");
   await row("Caio").getByRole("button", { name: "WhatsApp Pix" }).click();
   wa = await popup;
   await wa.waitForURL(/^https:\/\/api\.whatsapp\.com\/send\?phone=5511987654322&text=/);
-  expect(wa.url()).toContain(encodeURIComponent(`https://${HOST}/r/c-caio`));
+  expect(wa.url()).toContain(encodeURIComponent(`https://${HOST}`));
+  expect(wa.url()).not.toContain(encodeURIComponent("/r/"));
   await wa.close();
   await expect(row("Caio")).toContainText("enviado em");
 
